@@ -11,5 +11,10 @@ uint16_t fetch_instruction(chip8 *machine)
 {
     uint8_t most_significant_byte = machine->memory[machine->program_counter];
     uint8_t least_significant_byte = machine->memory[machine->program_counter + 1];
-    
+
+    uint16_t instruction = 0;
+    instruction |= (most_significant_byte << 8);
+    instruction |= least_significant_byte;
+
+    return instruction;
 }
