@@ -3,7 +3,7 @@
 
 #include<stdint.h>
 
-struct chip8
+struct chip8_machine
 {
     uint8_t memory[4096];
     uint8_t registers[16]; // General purpose registers
@@ -16,11 +16,91 @@ struct chip8
     uint8_t delay_timer;
     uint8_t sound_timer;
 };
+typedef struct chip8_machine chip8_machine;
 
-typedef struct chip8 chip8;
+enum chip8_instruction_id
+{
+    CHIP8_CLEAR_SCREEN,
+    CHIP8_RETURN_FROM_SUBROUTINE,
+    CHIP8_JUMP_TO_MEMORY_ADDRESS,
+    CHIP8_EXECUTE_SUBROUTINE_AT_MEMORY_ADDRESS,
+    CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_EQUAL_BYTE,
+    CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_NOT_EQUAL_BYTE,
+    CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_EQUAL_VY,
+    CHIP8_SET_VX_TO_BYTE,
+    CHIP8_ADD_BYTE_TO_VX,
+    CHIP8_SET_VX_TO_VY,
+    CHIP8_SET_VX_TO_BITWISE_OR_WITH_VY,
+    CHIP8_SET_VX_TO_BITWISE_AND_WITH_VY,
+    CHIP8_SET_VX_TO_BITWISE_XOR_WITH_VY,
+    CHIP8_ADD_VY_TO_VX_SET_VF_IF_CARRY,
+    CHIP8_SUB_VY_FROM_VX_SET_VF_IF_BORROW,
+    CHIP8_SHIFT_VX_RIGHT_SET_VF_TO_LEAST_SIGNIFICANT_BIT,
+    CHIP8_SUB_VX_FROM_VY_SET_VF_IF_BORROW,
+    CHIP8_SHIFT_VX_LEFT_SET_VF_TO_MOST_SIGNIFICANT_BIT,
+    CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_NOT_EQUAL_VY,
+    CHIP8_SET_REGISTER_I_TO_MEMORY_ADDRESS,
+    CHIP8_JUMP_TO_MEMORY_ADDRESS_PLUS_V0,
+    CHIP8_SET_VX_TO_BITWISE_AND_OF_RANDOM_BYTE_AND_BYTE,
+    CHIP8_DISPLAY_N_BYTE_SPRITE_AT_VX_VY_SETS_VF_IF_COLLISION,
+    CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_PRESSED,
+    CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_NOT_PRESSED,
+    CHIP8_SET_VX_TO_DT,
+    CHIP8_WAIT_FOR_KEY_PRESS_STORE_IN_VX,
+    CHIP8_SET_DT_TO_VX,
+    CHIP8_SET_ST_TO_VX,
+    CHIP8_SET_REGISTER_I_TO_REGISTER_I_PLUS_VX,
+    CHIP8_SET_REGISTER_I_TO_LOCATION_OF_SPRITE_VX,
+    CHIP8_SET_REGISTER_I_TO_BCD_VX, // starting from I to I+2
+    CHIP8_STORE_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I,
+    CHIP8_READ_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I,
+};
+typedef enum chip8_instruction_id chip8_instruction_id;
 
-int initialize_machine(chip8 *machine);
-int start_chip8(chip8 *machine);
-uint16_t fetch_instruction(chip8 *machine);
+
+struct chip8_decoded_instruction
+{
+    chip8_instruction_id instruction_id;
+    union
+    {
+        struct
+        {
+            unsigned int register_x: 4;
+            unsigned int register_y: 4;
+            unsigned int value_n: 4;
+        } instruction_display;
+        struct
+        {
+            unsigned int register_x: 4;
+        } instruction_memory;
+        struct
+        {
+            unsigned int memory_address: 12;
+        } instruction_onnn;
+        struct
+        {
+            unsigned int register_x: 4;
+            unsigned int byte_value: 8;
+        } instruction_oxkk;
+        struct
+        {
+            unsigned int register_x: 4;
+            unsigned int register_y: 4;
+        } instruction_oxyn;
+        struct
+        {
+            unsigned int register_x: 4;
+        } instruction_ox;
+    } instruction_operands;
+};
+typedef struct chip8_decoded_instruction chip8_decoded_instruction;
+
+
+int initialize_machine(chip8_machine *machine);
+int start_chip8(chip8_machine *machine);
+uint16_t fetch_instruction(chip8_machine *machine);
+chip8_decoded_instruction decode_instruction(uint16_t instruction);
+int execute_instruction(chip8_machine *machine, uint16_t chip8_instruction);
+
 
 #endif
