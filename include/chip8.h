@@ -71,6 +71,10 @@ struct chip8_decoded_instruction
         } instruction_display;
         struct
         {
+            unsigned int register_x: 4;
+        } instruction_memory;
+        struct
+        {
             unsigned int memory_address: 12;
         } instruction_onnn;
         struct

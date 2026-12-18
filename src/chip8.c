@@ -31,7 +31,7 @@ chip8_decoded_instruction decode_instruction(uint16_t instruction)
     uint8_t instruction_lowest_byte = instruction & 0xFF;
     uint8_t chip8_register_x = (instruction >> 8) & 0xF;
     uint8_t chip8_register_y = (instruction >> 4) & 0xF;
-    uint8_t chip8_value_n = instruction & 0xF;
+    uint8_t instruction_value_n = instruction & 0xF;
 
     uint8_t op_code = (instruction >> 12) & 0xF;
     switch (op_code)
@@ -40,17 +40,20 @@ chip8_decoded_instruction decode_instruction(uint16_t instruction)
             decoded_instruction.instruction_id = CHIP8_DISPLAY_N_BYTE_SPRITE_AT_VX_VY_SETS_VF_IF_COLLISION;
             decoded_instruction.instruction_operands.instruction_display.register_x = chip8_register_x;
             decoded_instruction.instruction_operands.instruction_display.register_y = chip8_register_y;
-            decoded_instruction.instruction_operands.instruction_display.value_n = chip8_value_n;
+            decoded_instruction.instruction_operands.instruction_display.value_n = instruction_value_n;
             break;
         case 0x0:
-            switch (chip8_value_n)
+            switch (instruction)
             {
-                case 0x0:
+                case 0x00E0:
                     decoded_instruction.instruction_id = CHIP8_CLEAR_SCREEN;
                     break;
-                case 0xE:
+                case 0x00EE:
                     decoded_instruction.instruction_id = CHIP8_RETURN_FROM_SUBROUTINE;
                     break;
+                default:
+                    printf("Error: Instruction 0x%04" PRIX16 " not found.\n", instruction);
+                    exit(EXIT_FAILURE);
             }
             break;
         case 0x1:
@@ -102,6 +105,11 @@ chip8_decoded_instruction decode_instruction(uint16_t instruction)
             break;
         case 0x5:
         case 0x9: // oxyn
+            if (instruction_value_n != 0x0)
+            {
+                printf("Error: instruction 0x%" PRIX16, " not found.\n", instruction);
+                exit(EXIT_FAILURE);
+            }
             switch (op_code)
             {
                 case 0x5:
@@ -115,19 +123,22 @@ chip8_decoded_instruction decode_instruction(uint16_t instruction)
             decoded_instruction.instruction_operands.instruction_oxyn.register_y = chip8_register_y;
             break;
         case 0xE: // ox
-            switch (chip8_value_n)
+            switch (instruction_lowest_byte)
             {
-                case 0xE:
+                case 0x9E:
                     decoded_instruction.instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_PRESSED;
                     break;
-                case 0x1:
+                case 0xA1:
                     decoded_instruction.instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_NOT_PRESSED;
                     break;
+                default:
+                    printf("Instruction 0x%04" PRIX16 " was not found.\n", instruction);
+                    exit(EXIT_FAILURE);
             }
             decoded_instruction.instruction_operands.instruction_ox.register_x = chip8_register_x;
             break;
         case 0x8: // oxyn
-            switch (chip8_value_n)
+            switch (instruction_value_n)
             {
                 case 0x0:
                     decoded_instruction.instruction_id = CHIP8_SET_VX_TO_VY;
@@ -156,11 +167,14 @@ chip8_decoded_instruction decode_instruction(uint16_t instruction)
                 case 0xE:
                     decoded_instruction.instruction_id = CHIP8_SHIFT_VX_LEFT_SET_VF_TO_MOST_SIGNIFICANT_BIT;
                     break;
+                default:
+                    printf("Instruction 0x%04" PRIX16 " was not found.\n", instruction);
+                    exit(EXIT_FAILURE);
             }
             decoded_instruction.instruction_operands.instruction_oxyn.register_x = chip8_register_x;
             decoded_instruction.instruction_operands.instruction_oxyn.register_y = chip8_register_y;
             break;
-        case 0xF:
+        case 0xF: // memory
             switch (instruction_lowest_byte)
             {
                 case 0x7:
@@ -190,12 +204,14 @@ chip8_decoded_instruction decode_instruction(uint16_t instruction)
                 case 0x65:
                     decoded_instruction.instruction_id = CHIP8_READ_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I;
                     break;
+                default:
+                    printf("Error: instruction 0x%04" PRIX16 " was not found.\n", instruction);
+                    exit(EXIT_FAILURE);
             }
-            decoded_instruction.instruction_operands.instruction_oxyn.register_x = chip8_register_x;
-            decoded_instruction.instruction_operands.instruction_oxyn.register_y = chip8_register_y;
+            decoded_instruction.instruction_operands.instruction_memory.register_x = chip8_register_x;
             break;
         default:
-            printf("Error: Instruction 0x%04 " PRIX16 "not found.\n", instruction);
+            printf("Error: Instruction 0x%04" PRIX16 " not found.\n", instruction);
             exit(EXIT_FAILURE);
     }
     return decoded_instruction;
