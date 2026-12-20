@@ -12,7 +12,12 @@ int main(int argc, char *argv[])
     machine1->memory[machine1->program_counter + 1] = 0xE0;
     
     uint16_t raw_instruction = fetch_instruction(machine1);
-    chip8_decoded_instruction decoded_instruction = decode_instruction(raw_instruction);
+    chip8_decoded_instruction decoded_instruction = {0};
+
+    if (!decode_instruction(raw_instruction, &decoded_instruction))
+    {
+        printf("Error: decoding failed.\n");
+    }
 
     printf("Instruction: 0x%04" PRIX16 "\n", raw_instruction);
     

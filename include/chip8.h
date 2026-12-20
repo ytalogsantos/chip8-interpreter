@@ -99,7 +99,7 @@ typedef struct chip8_decoded_instruction chip8_decoded_instruction;
 int initialize_machine(chip8_machine *machine);
 int start_chip8(chip8_machine *machine);
 uint16_t fetch_instruction(chip8_machine *machine);
-chip8_decoded_instruction decode_instruction(uint16_t instruction);
+bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded_instruction);
 int execute_instruction(chip8_machine *machine, uint16_t chip8_instruction);
 
 
