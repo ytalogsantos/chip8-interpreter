@@ -3,12 +3,14 @@
 #include<inttypes.h>
 #include<stdio.h>
 #include<stdbool.h>
+#include<string.h>
 #include "chip8.h"
 
-int initialize_machine(chip8_machine *machine)
+bool initialize_machine(chip8_machine *machine)
 {
+    if (machine == NULL) return false;
     machine->program_counter = 0x200;
-    return 0;
+    return true;
 }
 
 uint16_t fetch_instruction(chip8_machine *machine)
@@ -21,16 +23,12 @@ uint16_t fetch_instruction(chip8_machine *machine)
     instruction |= least_significant_byte;
     
     machine->program_counter += 2;
-    
     return instruction;
 }
 
 bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded_instruction)
 {
-    if (decoded_instruction == NULL)
-    {
-        return false;
-    }
+    if (decoded_instruction == NULL) return false;
     
     uint16_t instruction_lowest_12bits = instruction & 0xFFF;
     uint8_t instruction_lowest_byte = instruction & 0xFF;
@@ -51,7 +49,7 @@ bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded
             switch (instruction)
             {
                 case 0x00E0:
-                    decoded_instruction->instruction_id = CHIP8_CLEAR_SCREEN;
+                    decoded_instruction->instruction_id = CHIP8_CLEAR_DISPLAY;
                     break;
                 case 0x00EE:
                     decoded_instruction->instruction_id = CHIP8_RETURN_FROM_SUBROUTINE;
@@ -216,7 +214,74 @@ bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded
     return true;
 }
 
-int execute_instruction(chip8_machine *machine, uint16_t chip8_instruction)
+bool execute_instruction(chip8_machine *machine, chip8_decoded_instruction instruction)
 {
-    return EXIT_SUCCESS;
+    switch (instruction.instruction_id)
+    {
+        case CHIP8_CLEAR_DISPLAY:
+            chip8_clear_display(machine);
+            break;
+        case CHIP8_SET_VX_TO_BYTE:
+            chip8_set_vx_to_byte
+            (
+                machine, 
+                instruction.instruction_operands.instruction_oxkk.register_x, 
+                instruction.instruction_operands.instruction_oxkk.byte_value
+            );
+            break;
+        case CHIP8_SET_VX_TO_VY:
+            chip8_set_vx_to_vy
+            (
+                machine,
+                instruction.instruction_operands.instruction_oxyn.register_x,
+                instruction.instruction_operands.instruction_oxyn.register_y
+            );
+            break;
+        default:
+            return false;
+    }
+    return true;
+}
+
+bool chip8_clear_display(chip8_machine *machine)
+{
+    if (machine == NULL) return false;
+    memset(machine->display, 0, sizeof(machine->display));
+    return true;
+}
+
+bool chip8_set_vx_to_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value)
+{
+    if (machine == NULL) return false;
+    if (register_vx < 0 || register_vx > 0xF) return false;
+    
+    machine->registers[register_vx] = byte_value;
+    return true;
+}
+
+bool chip8_set_vx_to_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy)
+{
+    if (machine == NULL) return false;
+    if (register_vx < 0 || register_vx > 0xF) return false;
+
+    machine->registers[register_vx] = register_vy;
+    return true;
+}
+
+bool chip8_return_from_subroutine(chip8_machine *machine)
+{
+    if (machine == NULL) return false;
+
+    machine->program_counter = machine->stack[machine->stack_pointer];
+    machine->stack_pointer--;
+    return true;
+}
+
+bool chip8_jump_to_memory_address(chip8_machine *machine, uint16_t memory_address)
+{
+    if (machine == NULL) return false;
+    if (memory_address < 0x200 || memory_address > 0xFFF) return false;
+
+    machine->program_counter = memory_address;
+    return true;
 }
