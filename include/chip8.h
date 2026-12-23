@@ -6,7 +6,7 @@
 struct chip8_machine
 {
     uint8_t memory[4096];
-    uint16_t registers[16]; // General purpose registers
+    uint8_t registers[16]; // General purpose registers
     uint16_t stack[16];    // Used to store subroutine's return address
     uint8_t keyboard[4][4];
     uint8_t display[32][8];
@@ -101,11 +101,18 @@ bool start_chip8(chip8_machine *machine);
 uint16_t fetch_instruction(chip8_machine *machine);
 bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded_instruction);
 bool execute_instruction(chip8_machine *machine, chip8_decoded_instruction instruction);
+bool is_memory_address_valid(uint16_t memory_address);
+bool is_register_valid(uint8_t register_id);
 
 bool chip8_clear_display(chip8_machine *machine);
 bool chip8_return_from_subroutine(chip8_machine *machine);
+bool chip8_jump_to_memory_address(chip8_machine *machine, uint16_t memory_address);
+bool chip8_execute_subroutine_at_memory_address(chip8_machine *machine, uint16_t memory_address);
+bool chip8_skip_next_instruction_if_vx_equal_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value);
+bool chip8_skip_next_instruction_if_vx_not_equal_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value);
+bool chip8_skip_next_instruction_if_vx_equal_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy);
+bool chip8_add_byte_to_vx(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value);
 bool chip8_set_vx_to_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value);
 bool chip8_set_vx_to_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy);
-bool chip8_jump_to_memory_address(chip8_machine *machine, uint16_t memory_address);
 
 #endif

@@ -1,14 +1,15 @@
-#include<stdint.h>
-#include<stdlib.h>
-#include<inttypes.h>
-#include<stdio.h>
-#include<stdbool.h>
-#include<string.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <inttypes.h>
+#include <stdio.h>
+#include <stdbool.h>
+#include <string.h>
 #include "chip8.h"
 
 bool initialize_machine(chip8_machine *machine)
 {
-    if (machine == NULL) return false;
+    if (machine == NULL)
+        return false;
     machine->program_counter = 0x200;
     return true;
 }
@@ -21,15 +22,30 @@ uint16_t fetch_instruction(chip8_machine *machine)
     uint16_t instruction = 0;
     instruction |= (most_significant_byte << 8);
     instruction |= least_significant_byte;
-    
+
     machine->program_counter += 2;
     return instruction;
 }
 
+bool is_memory_address_valid(uint16_t memory_address)
+{
+    if (memory_address < 0x200 || memory_address > 0xFFF)
+        return false;
+    return true;
+}
+
+bool is_register_valid(uint8_t register_id)
+{
+    if (register_id < 0x0 || register_id > 0xF)
+        return false;
+    return true;
+}
+
 bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded_instruction)
 {
-    if (decoded_instruction == NULL) return false;
-    
+    if (decoded_instruction == NULL)
+        return false;
+
     uint16_t instruction_lowest_12bits = instruction & 0xFFF;
     uint8_t instruction_lowest_byte = instruction & 0xFF;
     uint8_t chip8_register_x = (instruction >> 8) & 0xF;
@@ -39,177 +55,177 @@ bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded
     uint8_t op_code = (instruction >> 12) & 0xF;
     switch (op_code)
     {
-        case 0xD: // display
-            decoded_instruction->instruction_id = CHIP8_DISPLAY_N_BYTE_SPRITE_AT_VX_VY_SETS_VF_IF_COLLISION;
-            decoded_instruction->instruction_operands.instruction_display.register_x = chip8_register_x;
-            decoded_instruction->instruction_operands.instruction_display.register_y = chip8_register_y;
-            decoded_instruction->instruction_operands.instruction_display.value_n = instruction_value_n;
+    case 0xD: // display
+        decoded_instruction->instruction_id = CHIP8_DISPLAY_N_BYTE_SPRITE_AT_VX_VY_SETS_VF_IF_COLLISION;
+        decoded_instruction->instruction_operands.instruction_display.register_x = chip8_register_x;
+        decoded_instruction->instruction_operands.instruction_display.register_y = chip8_register_y;
+        decoded_instruction->instruction_operands.instruction_display.value_n = instruction_value_n;
+        break;
+    case 0x0:
+        switch (instruction)
+        {
+        case 0x00E0:
+            decoded_instruction->instruction_id = CHIP8_CLEAR_DISPLAY;
             break;
-        case 0x0:
-            switch (instruction)
-            {
-                case 0x00E0:
-                    decoded_instruction->instruction_id = CHIP8_CLEAR_DISPLAY;
-                    break;
-                case 0x00EE:
-                    decoded_instruction->instruction_id = CHIP8_RETURN_FROM_SUBROUTINE;
-                    break;
-                default:
-                    return false;
-            }
-            break;
-        case 0x1:
-        case 0x2:
-        case 0xA:
-        case 0xB: // onnn
-            switch (op_code)
-            {
-                case 0x1:
-                    decoded_instruction->instruction_id = CHIP8_JUMP_TO_MEMORY_ADDRESS;
-                break;
-                case 0x2:
-                    decoded_instruction->instruction_id = CHIP8_EXECUTE_SUBROUTINE_AT_MEMORY_ADDRESS;
-                break;
-                case 0xA:
-                    decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_MEMORY_ADDRESS;
-                    break;
-                case 0xB:
-                    decoded_instruction->instruction_id = CHIP8_JUMP_TO_MEMORY_ADDRESS_PLUS_V0;
-                    break;
-            }
-            decoded_instruction->instruction_operands.instruction_onnn.memory_address = instruction_lowest_12bits;
-            break;
-        case 0x3:
-        case 0x4:
-        case 0x6:
-        case 0x7: 
-        case 0xC: // oxkk
-            switch (op_code)
-            {
-                case 0x3:
-                    decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_EQUAL_BYTE;
-                    break;
-                case 0x4:
-                    decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_NOT_EQUAL_BYTE;
-                    break;
-                case 0x6:
-                    decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BYTE;
-                    break;
-                case 0x7:
-                    decoded_instruction->instruction_id = CHIP8_ADD_BYTE_TO_VX;
-                    break;
-                case 0xC:
-                    decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BITWISE_AND_OF_RANDOM_BYTE_AND_BYTE;
-                    break;
-            }
-            decoded_instruction->instruction_operands.instruction_oxkk.register_x = chip8_register_x;
-            decoded_instruction->instruction_operands.instruction_oxkk.byte_value = instruction_lowest_byte;
-            break;
-        case 0x5:
-        case 0x9: // oxyn
-            if (instruction_value_n != 0x0)
-            {
-                return false;
-            }
-            switch (op_code)
-            {
-                case 0x5:
-                    decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_EQUAL_VY;
-                    break;
-                case 0x9:
-                    decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_NOT_EQUAL_VY;
-                    break;
-            }
-            decoded_instruction->instruction_operands.instruction_oxyn.register_x = chip8_register_x;
-            decoded_instruction->instruction_operands.instruction_oxyn.register_y = chip8_register_y;
-            break;
-        case 0xE: // ox
-            switch (instruction_lowest_byte)
-            {
-                case 0x9E:
-                    decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_PRESSED;
-                    break;
-                case 0xA1:
-                    decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_NOT_PRESSED;
-                    break;
-                default:
-                    return false;
-            }
-            decoded_instruction->instruction_operands.instruction_ox.register_x = chip8_register_x;
-            break;
-        case 0x8: // oxyn
-            switch (instruction_value_n)
-            {
-                case 0x0:
-                    decoded_instruction->instruction_id = CHIP8_SET_VX_TO_VY;
-                    break;
-                case 0x1:
-                    decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BITWISE_OR_WITH_VY;
-                    break;
-                case 0x2:
-                    decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BITWISE_AND_WITH_VY;
-                    break;
-                case 0x3:
-                    decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BITWISE_XOR_WITH_VY;
-                    break;
-                case 0x4:
-                    decoded_instruction->instruction_id = CHIP8_ADD_VY_TO_VX_SET_VF_IF_CARRY;
-                    break;
-                case 0x5:
-                    decoded_instruction->instruction_id = CHIP8_SUB_VY_FROM_VX_SET_VF_IF_BORROW;
-                    break;
-                case 0x6:
-                    decoded_instruction->instruction_id = CHIP8_SHIFT_VX_RIGHT_SET_VF_TO_LEAST_SIGNIFICANT_BIT;
-                    break;
-                case 0x7:
-                    decoded_instruction->instruction_id = CHIP8_SUB_VX_FROM_VY_SET_VF_IF_BORROW;
-                    break;
-                case 0xE:
-                    decoded_instruction->instruction_id = CHIP8_SHIFT_VX_LEFT_SET_VF_TO_MOST_SIGNIFICANT_BIT;
-                    break;
-                default:
-                    return false;
-            }
-            decoded_instruction->instruction_operands.instruction_oxyn.register_x = chip8_register_x;
-            decoded_instruction->instruction_operands.instruction_oxyn.register_y = chip8_register_y;
-            break;
-        case 0xF: // memory
-            switch (instruction_lowest_byte)
-            {
-                case 0x7:
-                    decoded_instruction->instruction_id = CHIP8_SET_VX_TO_DT;
-                    break;
-                case 0xA:
-                    decoded_instruction->instruction_id = CHIP8_WAIT_FOR_KEY_PRESS_STORE_IN_VX;
-                    break;
-                case 0x15:
-                    decoded_instruction->instruction_id = CHIP8_SET_DT_TO_VX;
-                    break;
-                case 0x18:
-                    decoded_instruction->instruction_id = CHIP8_SET_ST_TO_VX;
-                    break;
-                case 0x1E:
-                    decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_REGISTER_I_PLUS_VX;
-                    break;
-                case 0x29:
-                    decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_LOCATION_OF_SPRITE_VX;
-                    break;
-                case 0x33:
-                    decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_BCD_VX;
-                    break;
-                case 0x55:
-                    decoded_instruction->instruction_id = CHIP8_STORE_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I;
-                    break;
-                case 0x65:
-                    decoded_instruction->instruction_id = CHIP8_READ_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I;
-                    break;
-                default:
-                    return false;
-            }
-            decoded_instruction->instruction_operands.instruction_memory.register_x = chip8_register_x;
+        case 0x00EE:
+            decoded_instruction->instruction_id = CHIP8_RETURN_FROM_SUBROUTINE;
             break;
         default:
             return false;
+        }
+        break;
+    case 0x1:
+    case 0x2:
+    case 0xA:
+    case 0xB: // onnn
+        switch (op_code)
+        {
+        case 0x1:
+            decoded_instruction->instruction_id = CHIP8_JUMP_TO_MEMORY_ADDRESS;
+            break;
+        case 0x2:
+            decoded_instruction->instruction_id = CHIP8_EXECUTE_SUBROUTINE_AT_MEMORY_ADDRESS;
+            break;
+        case 0xA:
+            decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_MEMORY_ADDRESS;
+            break;
+        case 0xB:
+            decoded_instruction->instruction_id = CHIP8_JUMP_TO_MEMORY_ADDRESS_PLUS_V0;
+            break;
+        }
+        decoded_instruction->instruction_operands.instruction_onnn.memory_address = instruction_lowest_12bits;
+        break;
+    case 0x3:
+    case 0x4:
+    case 0x6:
+    case 0x7:
+    case 0xC: // oxkk
+        switch (op_code)
+        {
+        case 0x3:
+            decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_EQUAL_BYTE;
+            break;
+        case 0x4:
+            decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_NOT_EQUAL_BYTE;
+            break;
+        case 0x6:
+            decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BYTE;
+            break;
+        case 0x7:
+            decoded_instruction->instruction_id = CHIP8_ADD_BYTE_TO_VX;
+            break;
+        case 0xC:
+            decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BITWISE_AND_OF_RANDOM_BYTE_AND_BYTE;
+            break;
+        }
+        decoded_instruction->instruction_operands.instruction_oxkk.register_x = chip8_register_x;
+        decoded_instruction->instruction_operands.instruction_oxkk.byte_value = instruction_lowest_byte;
+        break;
+    case 0x5:
+    case 0x9: // oxyn
+        if (instruction_value_n != 0x0)
+        {
+            return false;
+        }
+        switch (op_code)
+        {
+        case 0x5:
+            decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_EQUAL_VY;
+            break;
+        case 0x9:
+            decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_NOT_EQUAL_VY;
+            break;
+        }
+        decoded_instruction->instruction_operands.instruction_oxyn.register_x = chip8_register_x;
+        decoded_instruction->instruction_operands.instruction_oxyn.register_y = chip8_register_y;
+        break;
+    case 0xE: // ox
+        switch (instruction_lowest_byte)
+        {
+        case 0x9E:
+            decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_PRESSED;
+            break;
+        case 0xA1:
+            decoded_instruction->instruction_id = CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_NOT_PRESSED;
+            break;
+        default:
+            return false;
+        }
+        decoded_instruction->instruction_operands.instruction_ox.register_x = chip8_register_x;
+        break;
+    case 0x8: // oxyn
+        switch (instruction_value_n)
+        {
+        case 0x0:
+            decoded_instruction->instruction_id = CHIP8_SET_VX_TO_VY;
+            break;
+        case 0x1:
+            decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BITWISE_OR_WITH_VY;
+            break;
+        case 0x2:
+            decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BITWISE_AND_WITH_VY;
+            break;
+        case 0x3:
+            decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BITWISE_XOR_WITH_VY;
+            break;
+        case 0x4:
+            decoded_instruction->instruction_id = CHIP8_ADD_VY_TO_VX_SET_VF_IF_CARRY;
+            break;
+        case 0x5:
+            decoded_instruction->instruction_id = CHIP8_SUB_VY_FROM_VX_SET_VF_IF_BORROW;
+            break;
+        case 0x6:
+            decoded_instruction->instruction_id = CHIP8_SHIFT_VX_RIGHT_SET_VF_TO_LEAST_SIGNIFICANT_BIT;
+            break;
+        case 0x7:
+            decoded_instruction->instruction_id = CHIP8_SUB_VX_FROM_VY_SET_VF_IF_BORROW;
+            break;
+        case 0xE:
+            decoded_instruction->instruction_id = CHIP8_SHIFT_VX_LEFT_SET_VF_TO_MOST_SIGNIFICANT_BIT;
+            break;
+        default:
+            return false;
+        }
+        decoded_instruction->instruction_operands.instruction_oxyn.register_x = chip8_register_x;
+        decoded_instruction->instruction_operands.instruction_oxyn.register_y = chip8_register_y;
+        break;
+    case 0xF: // memory
+        switch (instruction_lowest_byte)
+        {
+        case 0x7:
+            decoded_instruction->instruction_id = CHIP8_SET_VX_TO_DT;
+            break;
+        case 0xA:
+            decoded_instruction->instruction_id = CHIP8_WAIT_FOR_KEY_PRESS_STORE_IN_VX;
+            break;
+        case 0x15:
+            decoded_instruction->instruction_id = CHIP8_SET_DT_TO_VX;
+            break;
+        case 0x18:
+            decoded_instruction->instruction_id = CHIP8_SET_ST_TO_VX;
+            break;
+        case 0x1E:
+            decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_REGISTER_I_PLUS_VX;
+            break;
+        case 0x29:
+            decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_LOCATION_OF_SPRITE_VX;
+            break;
+        case 0x33:
+            decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_BCD_VX;
+            break;
+        case 0x55:
+            decoded_instruction->instruction_id = CHIP8_STORE_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I;
+            break;
+        case 0x65:
+            decoded_instruction->instruction_id = CHIP8_READ_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I;
+            break;
+        default:
+            return false;
+        }
+        decoded_instruction->instruction_operands.instruction_memory.register_x = chip8_register_x;
+        break;
+    default:
+        return false;
     }
     return true;
 }
@@ -218,59 +234,39 @@ bool execute_instruction(chip8_machine *machine, chip8_decoded_instruction instr
 {
     switch (instruction.instruction_id)
     {
-        case CHIP8_CLEAR_DISPLAY:
-            chip8_clear_display(machine);
-            break;
-        case CHIP8_SET_VX_TO_BYTE:
-            chip8_set_vx_to_byte
-            (
-                machine, 
-                instruction.instruction_operands.instruction_oxkk.register_x, 
-                instruction.instruction_operands.instruction_oxkk.byte_value
-            );
-            break;
-        case CHIP8_SET_VX_TO_VY:
-            chip8_set_vx_to_vy
-            (
-                machine,
-                instruction.instruction_operands.instruction_oxyn.register_x,
-                instruction.instruction_operands.instruction_oxyn.register_y
-            );
-            break;
-        default:
-            return false;
+    case CHIP8_CLEAR_DISPLAY:
+        chip8_clear_display(machine);
+        break;
+    case CHIP8_SET_VX_TO_BYTE:
+        chip8_set_vx_to_byte(
+            machine,
+            instruction.instruction_operands.instruction_oxkk.register_x,
+            instruction.instruction_operands.instruction_oxkk.byte_value);
+        break;
+    case CHIP8_SET_VX_TO_VY:
+        chip8_set_vx_to_vy(
+            machine,
+            instruction.instruction_operands.instruction_oxyn.register_x,
+            instruction.instruction_operands.instruction_oxyn.register_y);
+        break;
+    default:
+        return false;
     }
     return true;
 }
 
 bool chip8_clear_display(chip8_machine *machine)
 {
-    if (machine == NULL) return false;
+    if (machine == NULL)
+        return false;
     memset(machine->display, 0, sizeof(machine->display));
-    return true;
-}
-
-bool chip8_set_vx_to_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value)
-{
-    if (machine == NULL) return false;
-    if (register_vx < 0 || register_vx > 0xF) return false;
-    
-    machine->registers[register_vx] = byte_value;
-    return true;
-}
-
-bool chip8_set_vx_to_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy)
-{
-    if (machine == NULL) return false;
-    if (register_vx < 0 || register_vx > 0xF) return false;
-
-    machine->registers[register_vx] = register_vy;
     return true;
 }
 
 bool chip8_return_from_subroutine(chip8_machine *machine)
 {
-    if (machine == NULL) return false;
+    if (machine == NULL)
+        return false;
 
     machine->program_counter = machine->stack[machine->stack_pointer];
     machine->stack_pointer--;
@@ -279,9 +275,98 @@ bool chip8_return_from_subroutine(chip8_machine *machine)
 
 bool chip8_jump_to_memory_address(chip8_machine *machine, uint16_t memory_address)
 {
-    if (machine == NULL) return false;
-    if (memory_address < 0x200 || memory_address > 0xFFF) return false;
+    if (machine == NULL)
+        return false;
+    if (!is_memory_address_valid(memory_address))
+        return false;
 
     machine->program_counter = memory_address;
     return true;
 }
+
+bool chip8_execute_subroutine_at_memory_address(chip8_machine *machine, uint16_t memory_address)
+{
+    if (machine == NULL)
+        return false;
+    if (!is_memory_address_valid(memory_address))
+        return false;
+
+    machine->stack_pointer++;
+    machine->stack[machine->stack_pointer] = machine->program_counter;
+    machine->program_counter = memory_address;
+
+    return true;
+}
+
+bool chip8_skip_next_instruction_if_vx_equal_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_vale)
+{
+    if (machine == NULL)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+
+    if (register_vx == byte_vale)
+        machine->program_counter += 0x2;
+
+    return true;
+}
+
+bool chip8_skip_next_instruction_if_vx_not_equal_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value)
+{
+    if (machine == NULL)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+    
+    if (register_vx != byte_value)
+        machine->program_counter += 0x2;
+    
+    return true;
+}
+
+bool chip8_skip_next_instruction_if_vx_equal_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy)
+{
+    if (machine == NULL)
+        return false;
+    if (!(is_register_valid(register_vx) && is_register_valid(register_vy)))
+        return false;
+    
+    if (register_vx == register_vy)
+        machine->program_counter += 0x2;
+    
+    return true;
+}
+
+bool chip8_add_byte_to_vx(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value)
+{
+    if (machine == NULL)
+        return false;
+    if (!is_register_valid(register_vx)) 
+        return false;
+
+    machine->registers[register_vx] += byte_value;
+    return true;
+}
+
+bool chip8_set_vx_to_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value)
+{
+    if (machine == NULL)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+
+    machine->registers[register_vx] = byte_value;
+    return true;
+}
+
+bool chip8_set_vx_to_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy)
+{
+    if (machine == NULL)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+
+    machine->registers[register_vx] = register_vy;
+    return true;
+}
+
