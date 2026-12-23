@@ -370,3 +370,23 @@ bool chip8_set_vx_to_vy(chip8_machine *machine, uint8_t register_vx, uint8_t reg
     return true;
 }
 
+bool chip8_set_vx_to_bitwise_with_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy, chip8_bitwise operation)
+{
+    if (machine == NULL)
+        return false;
+    if (!(is_register_valid(register_vx) && is_register_valid(register_vy)))
+        return false;
+    
+    switch (operation)
+    {
+        case CHIP8_BITWISE_OR:
+            machine->registers[register_vx] |= machine->registers[register_vy];
+        case CHIP8_BITWISE_AND:
+            machine->registers[register_vx] &= machine->registers[register_vy];
+        case CHIP8_BITWISE_XOR:
+            machine->registers[register_vx] ^= machine->registers[register_vy];
+        default:
+            return false;
+    }
+    return true;
+}

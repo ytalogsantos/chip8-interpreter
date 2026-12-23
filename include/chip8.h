@@ -57,6 +57,13 @@ enum chip8_instruction_id
 };
 typedef enum chip8_instruction_id chip8_instruction_id;
 
+enum chip8_bitwise
+{
+    CHIP8_BITWISE_AND,
+    CHIP8_BITWISE_OR,
+    CHIP8_BITWISE_XOR
+};
+typedef enum chip8_bitwise chip8_bitwise;
 
 struct chip8_decoded_instruction
 {
@@ -114,5 +121,6 @@ bool chip8_skip_next_instruction_if_vx_equal_vy(chip8_machine *machine, uint8_t 
 bool chip8_add_byte_to_vx(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value);
 bool chip8_set_vx_to_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value);
 bool chip8_set_vx_to_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy);
+bool chip8_set_vx_bitwise_with_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy, chip8_bitwise operation);
 
 #endif
