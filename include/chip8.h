@@ -33,13 +33,13 @@ enum chip8_instruction_id
     CHIP8_SET_VX_TO_BITWISE_OR_WITH_VY,
     CHIP8_SET_VX_TO_BITWISE_AND_WITH_VY,
     CHIP8_SET_VX_TO_BITWISE_XOR_WITH_VY,
-    CHIP8_ADD_VY_TO_VX_SET_VF_IF_CARRY,
-    CHIP8_SUB_VY_FROM_VX_SET_VF_IF_BORROW,
-    CHIP8_SHIFT_VX_RIGHT_SET_VF_TO_LEAST_SIGNIFICANT_BIT,
+    CHIP8_ADD_VY_TO_VX_SET_VF_CARRY,
+    CHIP8_SUB_VY_FROM_VX_SET_VF_NOT_BORROW,
+    CHIP8_SHIFT_VX_RIGHT_SET_VF_TO_LOWER_BIT,
     CHIP8_SUB_VX_FROM_VY_SET_VF_IF_BORROW,
-    CHIP8_SHIFT_VX_LEFT_SET_VF_TO_MOST_SIGNIFICANT_BIT,
+    CHIP8_SHIFT_VX_LEFT_SET_VF_TO_HIGHER_BIT,
     CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_NOT_EQUAL_VY,
-    CHIP8_SET_REGISTER_I_TO_MEMORY_ADDRESS,
+    CHIP8_SET_REGISTER_I,
     CHIP8_JUMP_TO_MEMORY_ADDRESS_PLUS_V0,
     CHIP8_SET_VX_TO_BITWISE_AND_OF_RANDOM_BYTE_AND_BYTE,
     CHIP8_DISPLAY_N_BYTE_SPRITE_AT_VX_VY_SETS_VF_IF_COLLISION,
@@ -61,9 +61,18 @@ enum chip8_bitwise
 {
     CHIP8_BITWISE_AND,
     CHIP8_BITWISE_OR,
-    CHIP8_BITWISE_XOR
+    CHIP8_BITWISE_XOR,
+    CHIP8_BITWISE_SHL,
+    CHIP8_BITWISE_SHR
 };
 typedef enum chip8_bitwise chip8_bitwise;
+
+enum chip8_sub_registers
+{
+    CHIP8_SUB_VY_FROM_VX,
+    CHIP8_SUB_VX_FROM_VY
+};
+typedef enum chip8_sub_registers chip8_sub_registers;
 
 struct chip8_decoded_instruction
 {
@@ -111,6 +120,8 @@ bool execute_instruction(chip8_machine *machine, chip8_decoded_instruction instr
 bool is_memory_address_valid(uint16_t memory_address);
 bool is_register_valid(uint8_t register_id);
 
+// CHIP8 Instructions
+
 bool chip8_clear_display(chip8_machine *machine);
 bool chip8_return_from_subroutine(chip8_machine *machine);
 bool chip8_jump_to_memory_address(chip8_machine *machine, uint16_t memory_address);
@@ -121,6 +132,10 @@ bool chip8_skip_next_instruction_if_vx_equal_vy(chip8_machine *machine, uint8_t 
 bool chip8_add_byte_to_vx(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value);
 bool chip8_set_vx_to_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value);
 bool chip8_set_vx_to_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy);
-bool chip8_set_vx_bitwise_with_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy, chip8_bitwise operation);
-
+bool chip8_set_vx_to_bitwise_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy, chip8_bitwise operation);
+bool chip8_add_vy_to_vx_set_vf_carry(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy);
+bool chip8_sub_registers_set_vf_not_borrow(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy, chip8_sub_registers operation);
+bool chip8_skip_next_instruction_if_vx_not_equal_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy);
+bool chip8_set_register_i(chip8_machine *machine, uint16_t memory_address);
+bool chip8_jump_to_memory_address_plus_v0(chip8_machine *machine, uint16_t memory_address);
 #endif
