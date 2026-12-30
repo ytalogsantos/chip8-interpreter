@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
+#include <time.h>
 #include "chip8.h"
 
 bool initialize_machine(chip8_machine *machine)
@@ -115,7 +116,7 @@ bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded
             decoded_instruction->instruction_id = CHIP8_ADD_BYTE_TO_VX;
             break;
         case 0xC:
-            decoded_instruction->instruction_id = CHIP8_SET_VX_TO_BITWISE_AND_OF_RANDOM_BYTE_AND_BYTE;
+            decoded_instruction->instruction_id = CHIP8_SET_VX_TO_RANDOM_BYTE_AND_BYTE;
             break;
         }
         decoded_instruction->instruction_operands.instruction_oxkk.register_x = chip8_register_x;
@@ -205,7 +206,7 @@ bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded
             decoded_instruction->instruction_id = CHIP8_SET_ST_TO_VX;
             break;
         case 0x1E:
-            decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_REGISTER_I_PLUS_VX;
+            decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_PLUS_EQUAL_VX;
             break;
         case 0x29:
             decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_LOCATION_OF_SPRITE_VX;
@@ -253,6 +254,12 @@ bool execute_instruction(chip8_machine *machine, chip8_decoded_instruction instr
         return false;
     }
     return true;
+}
+
+uint8_t get_random_byte(void)
+{
+    srand(time(nullptr));
+    return rand();
 }
 
 // CHIP-8 Instructions
@@ -500,5 +507,62 @@ bool chip8_jump_to_memory_address_plus_v0(chip8_machine *machine, uint16_t memor
         return false;
     
     machine->program_counter = memory_address + machine->registers[0x0];
+    return true;
+}
+
+bool chip8_set_vx_to_random_byte_and_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value)
+{
+    if (machine == nullptr)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+
+    uint8_t random_byte = get_random_byte();
+
+    machine->registers[register_vx] = random_byte & byte_value;
+    return true;
+}
+
+bool chip8_set_vx_to_dt(chip8_machine *machine, uint8_t register_vx)
+{
+    if (machine == nullptr)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+    
+    machine->registers[register_vx] = machine->sound_timer;
+    return true;
+}
+
+bool chip8_set_dt_to_vx(chip8_machine *machine, uint8_t register_vx)
+{
+    if (machine == nullptr)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+
+    machine->delay_timer = register_vx;
+    return true;
+}
+
+bool chip8_set_st_to_vx(chip8_machine *machine, uint8_t register_vx)
+{
+    if (machine == nullptr)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+    
+    machine->sound_timer = register_vx;
+    return true;
+}
+
+bool chip8_set_register_i_plus_equal_vx(chip8_machine *machine, uint8_t register_vx)
+{
+    if (machine == nullptr)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+    
+    machine->index_register += register_vx;
     return true;
 }

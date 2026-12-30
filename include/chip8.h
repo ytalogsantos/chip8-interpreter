@@ -41,7 +41,7 @@ enum chip8_instruction_id
     CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_NOT_EQUAL_VY,
     CHIP8_SET_REGISTER_I,
     CHIP8_JUMP_TO_MEMORY_ADDRESS_PLUS_V0,
-    CHIP8_SET_VX_TO_BITWISE_AND_OF_RANDOM_BYTE_AND_BYTE,
+    CHIP8_SET_VX_TO_RANDOM_BYTE_AND_BYTE,
     CHIP8_DISPLAY_N_BYTE_SPRITE_AT_VX_VY_SETS_VF_IF_COLLISION,
     CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_PRESSED,
     CHIP8_SKIP_NEXT_INSTRUCTION_IF_VX_KEY_NOT_PRESSED,
@@ -49,7 +49,7 @@ enum chip8_instruction_id
     CHIP8_WAIT_FOR_KEY_PRESS_STORE_IN_VX,
     CHIP8_SET_DT_TO_VX,
     CHIP8_SET_ST_TO_VX,
-    CHIP8_SET_REGISTER_I_TO_REGISTER_I_PLUS_VX,
+    CHIP8_SET_REGISTER_I_PLUS_EQUAL_VX,
     CHIP8_SET_REGISTER_I_TO_LOCATION_OF_SPRITE_VX,
     CHIP8_SET_REGISTER_I_TO_BCD_VX, // starting from I to I+2
     CHIP8_STORE_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I,
@@ -138,4 +138,10 @@ bool chip8_sub_registers_set_vf_not_borrow(chip8_machine *machine, uint8_t regis
 bool chip8_skip_next_instruction_if_vx_not_equal_vy(chip8_machine *machine, uint8_t register_vx, uint8_t register_vy);
 bool chip8_set_register_i(chip8_machine *machine, uint16_t memory_address);
 bool chip8_jump_to_memory_address_plus_v0(chip8_machine *machine, uint16_t memory_address);
+bool chip8_set_vx_to_random_byte_and_byte(chip8_machine *machine, uint8_t register_vx, uint8_t byte_value);
+bool chip8_set_vx_to_dt(chip8_machine *machine, uint8_t register_vx);
+bool chip8_set_dt_to_vx(chip8_machine *machine, uint8_t register_vx);
+bool chip8_set_st_to_vx(chip8_machine *machine, uint8_t register_vx);
+bool chip8_set_register_i_plus_equal_vx(chip8_machine *machine, uint8_t register_vx);
+
 #endif
