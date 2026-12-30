@@ -212,13 +212,13 @@ bool decode_instruction(uint16_t instruction, chip8_decoded_instruction *decoded
             decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_LOCATION_OF_SPRITE_VX;
             break;
         case 0x33:
-            decoded_instruction->instruction_id = CHIP8_SET_REGISTER_I_TO_BCD_VX;
+            decoded_instruction->instruction_id = CHIP8_SET_MEMORY_TO_BCD_VX_STARTING_FROM_REGISTER_I;
             break;
         case 0x55:
-            decoded_instruction->instruction_id = CHIP8_STORE_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I;
+            decoded_instruction->instruction_id = CHIP8_STORE_V0_THROUGH_VX_STARTING_FROM_REGISTER_I;
             break;
         case 0x65:
-            decoded_instruction->instruction_id = CHIP8_READ_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I;
+            decoded_instruction->instruction_id = CHIP8_READ_V0_THROUGH_VX_STARTING_FROM_REGISTER_I;
             break;
         default:
             return false;
@@ -564,5 +564,71 @@ bool chip8_set_register_i_plus_equal_vx(chip8_machine *machine, uint8_t register
         return false;
     
     machine->index_register += register_vx;
+    return true;
+}
+
+bool chip8_set_register_i_to_bcd_vx(chip8_machine *machine, uint8_t register_vx)
+{
+    if (machine == nullptr)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+
+    uint8_t units = machine->registers[register_vx] % 10;
+    uint8_t tens = (machine->registers[register_vx] / 10) % 10;
+    uint8_t hundreds = (machine->registers[register_vx] / 10) / 10;
+
+    uint8_t digits[3] = { hundreds, tens, units };
+
+    for (size_t i = 0; i < 3; i++)
+    {
+        if (!is_memory_address_valid(machine->index_register + i))
+            return false;
+    }
+     
+    for (size_t i = 0; i < 3; i++)
+    {
+        machine->memory[machine->index_register + i] = digits[i];
+    }
+    return true;
+}
+
+bool chip8_store_v0_through_vx_starting_from_register_i(chip8_machine *machine, uint8_t register_vx)
+{
+    if (machine == nullptr)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+
+    for (size_t i = 0; i <= register_vx; i++)
+    {
+        if (!is_memory_address_valid(machine->index_register + i))
+            return false;
+    }
+
+    for (size_t i = 0x0; i <= register_vx; i++)
+    {
+        machine->memory[machine->index_register + i] = machine->registers[i];
+    }
+    return true;
+}
+
+bool chip8_read_v0_through_vx_starting_from_register_i(chip8_machine *machine, uint8_t register_vx)
+{
+    if (machine == nullptr)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+
+    for (size_t i = 0; i <= register_vx; i++)
+    {
+        if (!is_memory_address_valid(machine->index_register + i))
+            return false;
+    }
+
+    for (size_t i = 0; i <= register_vx; i++)
+    {
+        machine->registers[i] = machine->memory[machine->index_register + i];
+    }
     return true;
 }

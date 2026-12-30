@@ -51,9 +51,9 @@ enum chip8_instruction_id
     CHIP8_SET_ST_TO_VX,
     CHIP8_SET_REGISTER_I_PLUS_EQUAL_VX,
     CHIP8_SET_REGISTER_I_TO_LOCATION_OF_SPRITE_VX,
-    CHIP8_SET_REGISTER_I_TO_BCD_VX, // starting from I to I+2
-    CHIP8_STORE_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I,
-    CHIP8_READ_V0_THROUGH_VX_IN_MEMORY_STARTING_FROM_REGISTER_I,
+    CHIP8_SET_MEMORY_TO_BCD_VX_STARTING_FROM_REGISTER_I, // starting from I to I+2
+    CHIP8_STORE_V0_THROUGH_VX_STARTING_FROM_REGISTER_I,
+    CHIP8_READ_V0_THROUGH_VX_STARTING_FROM_REGISTER_I,
 };
 typedef enum chip8_instruction_id chip8_instruction_id;
 
@@ -143,5 +143,7 @@ bool chip8_set_vx_to_dt(chip8_machine *machine, uint8_t register_vx);
 bool chip8_set_dt_to_vx(chip8_machine *machine, uint8_t register_vx);
 bool chip8_set_st_to_vx(chip8_machine *machine, uint8_t register_vx);
 bool chip8_set_register_i_plus_equal_vx(chip8_machine *machine, uint8_t register_vx);
-
+bool chip8_set_memory_to_bcd_vx_starting_from_register_i(chip8_machine *machine, uint8_t register_vx);
+bool chip8_store_v0_through_vx_starting_from_register_i(chip8_machine *machine, uint8_t register_vx);
+bool chip8_read_v0_through_vx_starting_from_register_i(chip8_machine *machine, uint8_t register_vx);
 #endif
