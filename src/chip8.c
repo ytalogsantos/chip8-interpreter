@@ -262,6 +262,14 @@ uint8_t get_random_byte(void)
     return rand();
 }
 
+bool is_key_pressed(uint16_t keyboard, uint8_t key)
+{
+    if (!(key >= 0x0 && key <= 0xF))
+        return false;
+    
+    return (keyboard & (1 << key)) != 0;
+}
+
 // CHIP-8 Instructions
 
 bool chip8_clear_display(chip8_machine *machine)
@@ -630,5 +638,33 @@ bool chip8_read_v0_through_vx_starting_from_register_i(chip8_machine *machine, u
     {
         machine->registers[i] = machine->memory[machine->index_register + i];
     }
+    return true;
+}
+
+bool chip8_skip_next_instruction_if_vx_key(chip8_machine *machine, uint8_t register_vx, chip8_keyboard_state key_state)
+{
+    if (machine == nullptr)
+        return false;
+    if (!is_register_valid(register_vx))
+        return false;
+    
+    switch (key_state)
+    {
+        case CHIP8_KEY_PRESSED:
+            if (is_key_pressed(machine->keyboard, machine->registers[register_vx]))
+            {
+                machine->program_counter += 2;
+            }
+            break;
+        case CHIP8_KEY_NOT_PRESSED:
+            if (!is_key_pressed(machine->keyboard, machine->registers[register_vx]))
+            {
+                machine->program_counter += 2;
+            }
+            break;
+        default:
+            return false;
+    }
+
     return true;
 }

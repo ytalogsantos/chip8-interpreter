@@ -8,7 +8,7 @@ struct chip8_machine
     uint8_t memory[4096];
     uint8_t registers[16]; // General purpose registers
     uint16_t stack[16];    // Used to store subroutine's return address
-    uint8_t keyboard[4][4];
+    uint16_t keyboard;
     uint8_t display[32][8];
     uint16_t index_register; // Used for memory addressing
     uint16_t program_counter;
@@ -73,6 +73,13 @@ enum chip8_sub_registers
     CHIP8_SUB_VX_FROM_VY
 };
 typedef enum chip8_sub_registers chip8_sub_registers;
+
+enum chip8_keyboard_state
+{
+    CHIP8_KEY_PRESSED,
+    CHIP8_KEY_NOT_PRESSED
+};
+typedef enum chip8_keyboard_state chip8_keyboard_state;
 
 struct chip8_decoded_instruction
 {
@@ -146,4 +153,6 @@ bool chip8_set_register_i_plus_equal_vx(chip8_machine *machine, uint8_t register
 bool chip8_set_memory_to_bcd_vx_starting_from_register_i(chip8_machine *machine, uint8_t register_vx);
 bool chip8_store_v0_through_vx_starting_from_register_i(chip8_machine *machine, uint8_t register_vx);
 bool chip8_read_v0_through_vx_starting_from_register_i(chip8_machine *machine, uint8_t register_vx);
+bool chip8_skip_next_instruction_if_vx_key(chip8_machine *machine, uint8_t register_vx, chip8_keyboard_state key_state);
+
 #endif
